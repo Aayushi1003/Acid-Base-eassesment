@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Patel Farm mystery – Criterion A case study</title>
+<!--
+  TEACHER SETUP (one time)
+  1. Create a Google Sheet. Extensions > Apps Script. Paste "Code.gs", set your TEACHER_PASSWORD in it, save.
+  2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the web app URL.
+  3. Paste the URL on the SCRIPT_URL line near the bottom of this file and save. Share this file with students.
+  Students' answers then save to your Sheet while they work. Use "Teacher login" (top right) with your password
+  to watch progress, read answers and download any student's paper as a PDF.
+-->
+<style>
+:root{
+  --ink:#1d2b2f;--muted:#5f6e72;--paper:#f6f2e8;--card:#fff;--line:#e2dac8;
+  --accent:#0f6b63;--accent-2:#0b4f49;--accent-soft:#e2f0ed;--amber:#b86b0b;--amber-soft:#fcefdc;
+  --ok:#2f6f3a;--ok-soft:#e4f2e5;--warn:#9c3f10;--warn-soft:#fbe9df;--violet:#4b3aa8;--violet-soft:#e9e5fb;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+header.top{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
+.top .wrap{max-width:1000px;margin:0 auto;padding:20px 20px 16px;display:flex;gap:16px;justify-content:space-between;align-items:flex-start}
+.top small{letter-spacing:.09em;text-transform:uppercase;opacity:.85;font-size:12px}
+.top h1{margin:4px 0 4px;font-size:clamp(22px,3vw,30px);font-weight:700}
+.top p{margin:0;opacity:.92;font-size:15px;max-width:640px}
+.top .tbtn{flex:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{max-width:1000px;margin:0 auto;display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
+nav.tabs button{flex:none;border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+nav.tabs .dot{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--line);color:var(--ink);font-size:12px}
+nav.tabs button[aria-selected=true] .dot{background:rgba(255,255,255,.25);color:#fff}
+.status{max-width:1000px;margin:0 auto;padding:6px 20px 8px;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.progress{flex:1;min-width:140px;height:7px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.clock{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.clock.low{color:var(--warn)}
+main{max-width:1000px;margin:0 auto;padding:18px 20px 90px}
+.panel{display:none}.panel.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow)}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:17px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+@media(max-width:680px){.grid3{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=password],input[type=search],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+input:focus,textarea:focus,button:focus-visible,select:focus{outline:2px solid var(--accent);outline-offset:2px}
+.meta{width:100%;border-collapse:collapse;font-size:14px}
+.meta td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.meta td:first-child{color:var(--muted);width:40%}
+ol.inst{margin:6px 0 0;padding-left:20px}
+ol.inst li{margin:3px 0}
+.btn{font:inherit;font-weight:600;border-radius:9px;padding:10px 16px;cursor:pointer;border:1px solid var(--accent);font-size:15px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:6px 11px;font-size:13.5px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.story p{margin:0 0 10px;font-size:16.5px}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:16px}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.ev .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber)}
+.ev .tag b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--amber-soft);color:var(--amber);font-size:13px}
+.ev h3{margin:6px 0 6px}
+.ev p{margin:0 0 8px;font-size:15px}
+.ev ul{margin:0 0 8px;padding-left:18px;font-size:15px}
+.res{margin-top:auto;border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.res a{display:flex;gap:8px;align-items:flex-start;text-decoration:none;font-size:14px;line-height:1.35;color:var(--accent-2)}
+.res a:hover span:last-child{text-decoration:underline}
+.kind{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent)}
+.kind.vid{background:#fde2e1;color:#a3261e}.kind.lab{background:var(--violet-soft);color:var(--violet)}
+.strip{position:relative;height:30px;border-radius:8px;background:linear-gradient(90deg,#d32f2f 0%,#ef6c00 21%,#f9a825 36%,#fdd835 43%,#43a047 50%,#00897b 57%,#1e88e5 71%,#3949ab 86%,#6a1b9a 100%);margin:26px 0 20px}
+.strip .mk{position:absolute;top:-24px;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap}
+.strip .mk::after{content:"";position:absolute;left:50%;top:18px;width:2px;height:40px;background:var(--ink);transform:translateX(-50%)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-14px}
+.mapwrap{overflow-x:auto}
+svg text{font-family:inherit}
+/* video */
+.player{background:#0e1a1c;border-radius:12px;overflow:hidden}
+.player canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:pointer}
+.vbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#162427;color:#dfe9e8;font-size:13px;flex-wrap:wrap}
+.vbar button{background:#26393c;color:#fff;border:0;border-radius:7px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
+.vbar input[type=range]{flex:1;min-width:120px;accent-color:#3fb6a8}
+.vbar label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.chapters{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 12px;background:#162427}
+.chapters button{background:transparent;color:#a9c4c1;border:1px solid #2f4649;border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.chapters button.on{background:#3fb6a8;color:#0e1a1c;border-color:#3fb6a8;font-weight:700}
+/* labs */
+.lab{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+@media(max-width:760px){.lab{grid-template-columns:1fr}}
+.labctl{display:flex;flex-direction:column;gap:12px}
+.ctlgroup{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ctlgroup h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ctlgroup .row button{flex:1 1 auto}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12.5px;color:var(--muted)}
+.chip .sw{height:26px;border-radius:6px;margin:4px 0;border:1px solid rgba(0,0,0,.08);transition:background .6s}
+.chip b{display:block;color:var(--ink);font-size:13px}
+.phbig{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.alert{border-radius:8px;padding:8px 10px;font-size:13.5px;background:var(--warn-soft);color:var(--warn);display:none}
+.alert.on{display:block}
+.log{font-size:13px;color:var(--muted);margin:0;padding-left:18px;max-height:132px;overflow:auto}
+.note{font-size:12.5px;color:var(--muted)}
+details.resbox{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;box-shadow:var(--shadow)}
+details.resbox>summary{cursor:pointer;padding:14px 18px;font-weight:650;display:flex;gap:10px;align-items:center}
+details.resbox .in{padding:0 18px 18px}
+table.data{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0 14px}
+table.data th,table.data td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+table.data th{background:#f3eee2;font-weight:650}
+table.data tr.hl td{background:var(--amber-soft)}
+.q{border-top:1px solid var(--line);padding:16px 0 8px}
+.qhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.qnum{font-weight:700;color:var(--accent-2);flex:none;min-width:58px}
+.qtext{margin:2px 0 8px;flex:1}
+.marks{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 10px;white-space:nowrap;flex:none}
+.cmd{font-weight:700}
+.hint{font-size:13px;color:var(--muted);margin:-2px 0 8px}
+.hint a{font-weight:600}
+textarea{width:100%;min-height:110px;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fffdf8}
+textarea[readonly]{background:#f3f1ea;color:var(--muted)}
+.wc{font-size:12px;color:var(--muted);text-align:right;margin-top:2px}
+.stem{background:#faf7ef;border-left:4px solid var(--amber);border-radius:6px;padding:10px 14px;margin:4px 0 10px;font-size:15px}
+.navrow{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+.msg{display:none;border-radius:9px;padding:12px 14px;margin-top:12px;font-size:15px}
+.msg.ok{display:block;background:var(--ok-soft);color:var(--ok)}
+.msg.warn{display:block;background:var(--warn-soft);color:var(--warn)}
+.review{columns:2 220px;column-gap:20px;font-size:14px;margin:8px 0 4px;padding:0;list-style:none}
+.review li{break-inside:avoid;padding:3px 0}
+.y{color:var(--ok);font-weight:700}.n{color:var(--warn);font-weight:700}
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;border-radius:99px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.drawer{position:fixed;inset:0;z-index:40;display:none}
+.drawer.on{display:block}
+.drawer .scrim{position:absolute;inset:0;background:rgba(20,30,32,.35)}
+.drawer .sheet{position:absolute;top:0;right:0;height:100%;width:min(560px,100%);background:var(--paper);overflow-y:auto;padding:18px;box-shadow:-6px 0 20px rgba(0,0,0,.15)}
+.drawer .sheet .evgrid{grid-template-columns:1fr}
+.drawer .close{position:sticky;top:0;float:right;z-index:2}
+/* teacher */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:26px}
+.stat span{font-size:13px;color:var(--muted)}
+.ttable{width:100%;border-collapse:collapse;font-size:14px}
+.ttable th,.ttable td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ttable th{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+.pill.sub{background:var(--ok-soft);color:var(--ok)}.pill.prog{background:var(--amber-soft);color:var(--amber)}
+.mini{width:90px;height:6px;background:var(--line);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+.mini i{display:block;height:100%;background:var(--accent)}
+.toolbar{display:grid;grid-template-columns:1.5fr 1fr auto auto;gap:10px;align-items:center;margin-bottom:12px}
+@media(max-width:760px){.toolbar{grid-template-columns:1fr 1fr}}
+.modal{position:fixed;inset:0;z-index:50;display:none;background:rgba(20,30,32,.45);overflow-y:auto;padding:30px 14px}
+.modal.on{display:block}
+.modal .box{max-width:820px;margin:0 auto;background:var(--paper);border-radius:14px;padding:20px 22px}
+.ans{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:4px 0 12px;font-size:15px}
+.ans.empty{color:var(--warn);font-style:italic}
+body.teacher nav.tabs,body.teacher .status,body.teacher .fab{display:none!important}
+.printonly{display:none}
+@media print{
+  body{background:#fff}
+  header.top,nav.tabs,.status,.fab,.drawer,.modal,main{display:none!important}
+  .printonly{display:block!important;font-size:12pt;color:#000;padding:0 6mm}
+  .printonly h1{font-size:18pt;margin:0 0 4pt}.printonly h2{font-size:14pt;margin:14pt 0 4pt;border-bottom:1px solid #999}
+  .printonly .pq{font-weight:700;margin-top:10pt}.printonly .pa{white-space:pre-wrap;border:1px solid #bbb;padding:6pt;margin-top:3pt;min-height:30pt}
+}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div>
+    <small>MYP Year 5 Sciences · Criterion A · Acids, bases and salts</small>
+    <h1>The Patel Farm mystery</h1>
+    <p id="tagline">A pH case study. You are the investigator. Watch the briefing video, run the lab and use the evidence to explain what is going wrong on the farm.</p>
+  </div>
+  <button class="tbtn" id="teacherBtn">Teacher login</button>
+</div></header>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist" id="tablist"></div></nav>
+<div class="status">
+  <span id="count">0 answered</span>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+  <span>Time left: <span class="clock" id="clock">50:00</span></span>
+  <span id="saved">Not saved yet</span>
+</div>
+
+<main>
+
+<!-- ============ START ============ -->
+<section class="panel" id="p-start" data-title="Start">
+  <div class="card">
+    <h2>Before you begin</h2>
+    <p class="sub">Fill in all three boxes exactly as your teacher asks. Your answers save as you type and are sent to your teacher while you work.</p>
+    <div class="grid3">
+      <div><label class="f" for="name">Full name</label><input type="text" id="name" autocomplete="name"></div>
+      <div><label class="f" for="cls">Class / section</label><input type="text" id="cls" placeholder="e.g. 10A"></div>
+      <div><label class="f" for="roll">Roll number</label><input type="text" id="roll"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>About this task</h3>
+    <table class="meta">
+      <tr><td>Criterion</td><td>A: Knowing and understanding (strands i, ii, iii)</td></tr>
+      <tr><td>Key concept / related concepts</td><td>Change · Balance, Consequences, Evidence</td></tr>
+      <tr><td>Global context</td><td>Globalization and sustainability</td></tr>
+      <tr><td>Time</td><td>10 minutes to explore the case file, then 50 minutes to answer</td></tr>
+      <tr><td>Marks</td><td>Section A 13 · Section B 15 · Section C 12 · Total 40</td></tr>
+    </table>
+    <h3 style="margin-top:16px">Instructions</h3>
+    <ol class="inst">
+      <li>Open the <b>Case file</b>. Watch the briefing video, read all seven pieces of evidence and try the two labs.</li>
+      <li>No calculations are needed. Answer in full sentences using correct scientific terms.</li>
+      <li>When a question asks you to use the case file, refer to the evidence by number (for example, "Evidence 3 shows…").</li>
+      <li>Read the command term (in bold) in each question carefully.</li>
+      <li>While answering, press <b>Case file</b> at the bottom right to look at the evidence again.</li>
+      <li>When you finish, go to <b>Submit</b>. You can submit only once. You can download your paper as a PDF.</li>
+    </ol>
+    <div class="row" style="margin-top:16px"><button class="btn primary" data-go="p-case">Open the case file</button></div>
+  </div>
+</section>
+
+<!-- ============ CASE FILE ============ -->
+<section class="panel" id="p-case" data-title="Case file">
+  <div class="card story">
+    <h2>Case file: The Patel Farm mystery</h2>
+    <p>Meera Patel, a Grade 10 student from Surat, spends her Diwali holidays at her grandfather's farm in Valsad district. Ramesh-dada grows mangoes and vegetables and keeps rohu fish in a farm pond.</p>
+    <p>Two years ago, a coal-fired boiler plant opened at an industrial estate 1 km away. The wind usually blows from the plant towards the farm. Since then, Dada says, <i>"Something on this farm is going wrong."</i> Meera decides to investigate.</p>
+  </div>
+
+  <div class="card" id="video">
+    <h3>Briefing video: what Meera found</h3>
+    <p class="sub">About 70 seconds. Turn on <b>Voice</b> to hear the narration. Click the picture to play or pause.</p>
+    <div class="player">
+      <canvas id="vcanvas" width="960" height="540" aria-label="Animated briefing video about the Patel farm"></canvas>
+      <div class="vbar">
+        <button id="vplay">Play</button>
+        <input type="range" id="vseek" min="0" max="70" step="0.1" value="0" aria-label="Video position">
+        <span id="vtime">0:00 / 1:10</span>
+        <label><input type="checkbox" id="vvoice"> Voice</label>
+        <label><input type="checkbox" id="vcaps" checked> Captions</label>
+      </div>
+      <div class="chapters" id="vchapters"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Map of the village</h3>
+    <p class="sub">Not to scale. Fields A–F are the ones Meera tested in Section C.</p>
+    <div class="mapwrap">
+    <svg viewBox="0 0 720 250" width="100%" role="img" aria-label="Map showing the boiler plant, wind direction towards the Patel farm, and fields A to F">
+      <rect x="0" y="0" width="720" height="250" rx="12" fill="#eef3e6"/>
+      <path d="M0 205 C120 190 220 225 360 205 S600 190 720 210 L720 250 L0 250Z" fill="#cfe3ea"/>
+      <text x="610" y="238" font-size="12" fill="#3a6170">Stream</text>
+      <g fill="none" stroke="#7b8c90" stroke-width="2.5" stroke-linecap="round">
+        <path d="M300 38 H440"/><path d="M430 30 L442 38 L430 46"/><path d="M330 58 H470"/><path d="M460 50 L472 58 L460 66"/>
+      </g>
+      <text x="320" y="25" font-size="13" fill="#4d5d61" font-weight="600">Usual wind direction</text>
+      <rect x="168" y="105" width="64" height="52" rx="4" fill="#7a7f83"/><rect x="206" y="62" width="14" height="45" fill="#5e6367"/>
+      <circle cx="222" cy="55" r="9" fill="#b9bdc0" opacity=".9"/><circle cx="238" cy="46" r="12" fill="#c9ccce" opacity=".8"/><circle cx="258" cy="40" r="14" fill="#d8dadb" opacity=".7"/>
+      <text x="200" y="176" font-size="12.5" text-anchor="middle" font-weight="700" fill="#33393c">Boiler plant</text>
+      <g font-size="13" font-weight="700" text-anchor="middle">
+        <rect x="20" y="110" width="44" height="40" rx="5" fill="#f4e7b8" stroke="#b9a55a"/><text x="42" y="135">F</text>
+        <rect x="92" y="110" width="44" height="40" rx="5" fill="#d9ecc0" stroke="#7fa356"/><text x="114" y="135">D</text>
+        <rect x="262" y="110" width="40" height="40" rx="5" fill="#d9ecc0" stroke="#7fa356"/><text x="282" y="135">A</text>
+        <rect x="318" y="100" width="84" height="60" rx="6" fill="#bfe0a8" stroke="#3f7d3a" stroke-width="2"/><text x="360" y="126">B</text>
+        <text x="360" y="144" font-size="10.5" font-weight="600">Patel farm</text>
+        <ellipse cx="360" cy="180" rx="26" ry="10" fill="#9cc7d6" stroke="#5e97ab"/><text x="360" y="184" font-size="9.5" font-weight="600" fill="#24505f">pond</text>
+        <rect x="432" y="110" width="44" height="40" rx="5" fill="#f4e7b8" stroke="#b9a55a"/><text x="454" y="135">C</text>
+        <rect x="640" y="110" width="44" height="40" rx="5" fill="#d9ecc0" stroke="#7fa356"/><text x="662" y="135">E</text>
+      </g>
+      <g font-size="11" fill="#4d5d61" text-anchor="middle">
+        <text x="42" y="98">8 km</text><text x="114" y="98">4 km</text><text x="282" y="98">0.5 km</text>
+        <text x="360" y="90">1 km</text><text x="454" y="98">2 km</text><text x="662" y="98">8 km</text>
+        <text x="78" y="72" font-weight="700">UPWIND</text><text x="560" y="88" font-weight="700">DOWNWIND</text>
+      </g>
+      <g font-size="11"><rect x="470" y="186" width="12" height="12" fill="#d9ecc0" stroke="#7fa356"/><text x="487" y="196">cow-dung manure</text>
+      <rect x="590" y="186" width="12" height="12" fill="#f4e7b8" stroke="#b9a55a"/><text x="607" y="196">ammonium sulfate</text></g>
+    </svg>
+    </div>
+  </div>
+
+  <div class="evgrid" id="evidence"></div>
+
+  <!-- POND LAB -->
+  <details class="resbox" id="pondlab" open>
+    <summary><span class="kind lab">Lab</span> Pond pH lab: what happens to the pond?</summary>
+    <div class="in">
+      <p class="sub">Make it rain, or treat the pond, and watch the pH, the indicators and the fish. This is a simplified model for exploring ideas, not exact chemistry.</p>
+      <div class="lab">
+        <div>
+          <svg id="pondsvg" viewBox="0 0 520 330" width="100%" role="img" aria-label="Pond with fish, a pH probe and a test tube of indicator">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f2" id="skyTop"/><stop offset="1" stop-color="#eef6f9"/></linearGradient>
+              <clipPath id="waterclip"><path d="M40 170 Q260 150 480 170 L455 290 Q260 320 65 290Z"/></clipPath>
+            </defs>
+            <rect width="520" height="330" fill="url(#sky)"/>
+            <g id="cloud" opacity="0" style="transition:opacity .4s">
+              <ellipse cx="200" cy="48" rx="80" ry="28" fill="#8e9aa0"/><ellipse cx="270" cy="40" rx="70" ry="32" fill="#7f8b91"/><ellipse cx="330" cy="54" rx="60" ry="24" fill="#8e9aa0"/>
+            </g>
+            <g id="drops"></g>
+            <rect y="150" width="520" height="180" fill="#9bbf6a"/>
+            <path d="M40 170 Q260 150 480 170 L455 290 Q260 320 65 290Z" fill="#6f8f4c"/>
+            <g clip-path="url(#waterclip)">
+              <rect x="30" y="165" width="460" height="160" fill="#4e9fb0" id="water" style="transition:fill .8s"/>
+              <g id="bubbles"></g>
+              <g id="fishes"></g>
+            </g>
+            <!-- probe -->
+            <rect x="420" y="96" width="70" height="44" rx="7" fill="#263538"/>
+            <text x="455" y="124" text-anchor="middle" font-size="17" font-weight="700" fill="#8ff0d9" id="probeText">6.4</text>
+            <line x1="440" y1="140" x2="420" y2="230" stroke="#263538" stroke-width="4"/>
+            <!-- test tube -->
+            <g transform="translate(36 60)">
+              <rect x="0" y="0" width="26" height="80" rx="12" fill="#fff" stroke="#9aa" />
+              <rect x="2" y="30" width="22" height="48" rx="10" fill="#43a047" id="tube" style="transition:fill .8s"/>
+              <text x="13" y="-6" text-anchor="middle" font-size="10" fill="#335">UI sample</text>
+            </g>
+          </svg>
+          <p class="note" id="fishNote">Fish: healthy</p>
+        </div>
+        <div class="labctl">
+          <div class="row" style="justify-content:space-between">
+            <div><div class="note">Pond pH</div><div class="phbig" id="phBig">6.4</div></div>
+            <div style="text-align:right"><div class="note">Water is</div><b id="phWord">slightly acidic</b></div>
+          </div>
+          <div class="readout">
+            <div class="chip">Universal indicator<div class="sw" id="swUI"></div><b id="txUI">green-yellow</b></div>
+            <div class="chip">Litmus paper<div class="sw" id="swLit"></div><b id="txLit">purple</b></div>
+            <div class="chip">Turmeric paper<div class="sw" id="swTur"></div><b id="txTur">yellow</b></div>
+          </div>
+          <div class="alert" id="alAl">Soil pH is below about 5: Al³⁺ ions are being washed into the pond.</div>
+          <div class="ctlgroup"><h4>Weather</h4><div class="row">
+            <button class="btn secondary small" data-lab="rain">Normal rain</button>
+            <button class="btn secondary small" data-lab="acidrain">Acid rain</button></div></div>
+          <div class="ctlgroup"><h4>Treat the pond (1 scoop)</h4><div class="row">
+            <button class="btn secondary small" data-lab="lime">Agricultural lime</button>
+            <button class="btn secondary small" data-lab="soda">Caustic soda</button>
+            <button class="btn secondary small" data-lab="reset">Reset</button></div></div>
+          <div><div class="note">Lab notebook</div><ol class="log" id="labLog"></ol></div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- KITCHEN LAB -->
+  <details class="resbox" id="kitchenlab">
+    <summary><span class="kind lab">Lab</span> Kitchen test bench: Dadi's turmeric cloth</summary>
+    <div class="in">
+      <p class="sub">Repeat Dadi's observations from Evidence 5. Watch the turmeric stain.</p>
+      <div class="lab">
+        <svg viewBox="0 0 360 220" width="100%" role="img" aria-label="Kitchen cloth with a turmeric stain">
+          <rect width="360" height="220" rx="14" fill="#efe6d6"/>
+          <path d="M60 30 h240 l-10 170 h-220z" fill="#fbfaf6" stroke="#d9d2c2"/>
+          <g stroke="#e8e1d1" stroke-width="1">
+            <line x1="70" y1="60" x2="292" y2="60"/><line x1="68" y1="100" x2="294" y2="100"/><line x1="66" y1="140" x2="296" y2="140"/><line x1="64" y1="180" x2="298" y2="180"/>
+          </g>
+          <path id="stain" d="M150 80 c30 -20 70 0 66 30 c-4 30 -40 46 -70 34 c-26 -10 -24 -48 4 -64z" fill="#f2c12e" style="transition:fill .9s"/>
+          <g id="kfx"></g>
+          <text x="180" y="212" text-anchor="middle" font-size="12" fill="#6b6455" id="kText">Turmeric stain</text>
+        </svg>
+        <div class="labctl">
+          <div class="ctlgroup"><h4>Do something to the cloth</h4><div class="row">
+            <button class="btn secondary small" data-k="soap">Wash with soap</button>
+            <button class="btn secondary small" data-k="lemon">Spill lemon juice</button>
+            <button class="btn secondary small" data-k="water">Rinse with tap water</button></div></div>
+          <p id="kMsg" class="note">The stain is yellow.</p>
+          <p class="note">Question 2 asks you to predict what other kitchen liquids will do. Think about whether they are acidic or alkaline.</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="navrow"><button class="btn secondary" data-go="p-start">Back</button><button class="btn primary" data-go="p-A">Start Section A</button></div>
+</section>
+
+<section class="panel" id="p-A" data-title="Section A"></section>
+<section class="panel" id="p-B" data-title="Section B"></section>
+<section class="panel" id="p-C" data-title="Section C"></section>
+
+<!-- ============ SUBMIT ============ -->
+<section class="panel" id="p-submit" data-title="Submit">
+  <div class="card">
+    <h2>Review and submit</h2>
+    <p class="sub">Questions marked "empty" have no answer yet. Click a question to go back to it.</p>
+    <ul class="review" id="review"></ul>
+    <div class="row" style="margin-top:16px">
+      <button class="btn primary" id="submit">Submit answers</button>
+      <button class="btn secondary" id="pdfMine">Download my paper (PDF)</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+</section>
+
+<!-- ============ TEACHER ============ -->
+<section class="panel" id="p-teacher" data-title="Teacher">
+  <div class="card" id="tLogin">
+    <h2>Teacher login</h2>
+    <p class="sub">Enter the password you set in Code.gs. Student answers update while they work.</p>
+    <div class="row">
+      <input type="password" id="tPass" placeholder="Password" style="max-width:320px" autocomplete="current-password">
+      <button class="btn primary" id="tGo">Log in</button>
+      <button class="btn secondary" data-back>Back to paper</button>
+    </div>
+    <div class="msg" id="tMsg"></div>
+  </div>
+  <div id="tDash" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Class responses</h2>
+      <div class="row">
+        <button class="btn secondary small" id="tBlank">Blank paper (PDF)</button>
+        <button class="btn secondary small" id="tCsv">Export CSV</button>
+        <button class="btn secondary small" id="tOut">Log out</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>students started</span></div>
+      <div class="stat"><b id="sProg">0</b><span>working now / in progress</span></div>
+      <div class="stat"><b id="sSub">0</b><span>submitted</span></div>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="tFind" placeholder="Search name, class or roll number">
+      <select id="tFilter"><option value="">All students</option><option>In progress</option><option>Submitted</option></select>
+      <button class="btn primary small" id="tRefresh">Refresh</button>
+      <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tAuto" checked> Auto-refresh (30 s)</label>
+    </div>
+    <div class="card" style="padding:8px 14px;overflow-x:auto">
+      <table class="ttable"><thead><tr><th>Name</th><th>Class</th><th>Roll</th><th>Status</th><th>Answered</th><th>Last saved</th><th></th></tr></thead>
+      <tbody id="tBody"><tr><td colspan="7" class="note">No responses yet.</td></tr></tbody></table>
+    </div>
+    <p class="note" id="tUpdated"></p>
+  </div>
+</section>
+</main>
+
+<button class="btn primary fab" id="openCase" hidden>Case file</button>
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-label="Case file evidence">
+    <button class="btn secondary close" data-close>Close</button>
+    <h2>Evidence</h2>
+    <p class="sub">Quick reference while you answer.</p>
+    <div class="evgrid" id="evidence2"></div>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="printonly" id="printArea"></div>
+
+<script>
+// ================= Teacher setting =================
+// Paste your Google Apps Script web app URL here (see setup notes at the top of this file).
+const SCRIPT_URL = "";
+const MINUTES = 50;
+const PAPER = "The Patel Farm mystery – MYP Sciences Criterion A";
+const STORE_KEY = "patel-farm-interactive-v2";
+
+// ================= Content =================
+const EVIDENCE = [
+  { n:1, title:"The pond", body:`<p>After the first heavy monsoon rains in July, dozens of dead rohu were found at the pond's edge. The shells of water snails in the pond look thin and pitted.</p>`,
+    res:[["vid","Briefing video: chapter 4, The first monsoon rain","#video",3],["read","Liming acidified lakes and ponds (extension guide)","https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/09/Liming-Acidified-Lakes-and-Ponds.pdf"]] },
+  { n:2, title:"Indicator test", body:`<p>Meera adds universal indicator to water samples. Pond water turns orange-yellow (about pH 5). Water from the farm's deep well turns green (about pH 7).</p>
+      <div class="strip" aria-label="Universal indicator colour scale"><span class="mk" style="left:35.7%">Pond</span><span class="mk" style="left:50%">Well</span></div>
+      <div class="scale"><span>0</span><span>7</span><span>14</span></div>`,
+    res:[["lab","Pond pH lab: compare universal indicator, litmus and turmeric","#pondlab"]] },
+  { n:3, title:"Around the farm", body:`<p>Spinach leaves have small brown spots. The carved marble statue at the village gate has lost its fine detail over the last two years, and the iron farm gate is rusting faster than before.</p>`,
+    res:[["vid","Briefing video: chapter 5, Damage around the farm","#video",4],["read","Acid rain, explained (National Geographic)","https://environment.nationalgeographic.com/environment/global-warming/acid-rain-overview/"]] },
+  { n:4, title:"The chimney", body:`<p>Villagers say the plant's chimney releases smoke with a sharp, choking smell. Meera reads that the coal burned there contains sulfur.</p>
+      <ul><li>When it burns, sulfur dioxide gas forms.</li><li>In the air, sulfur dioxide reacts with oxygen and water droplets to form sulfuric acid.</li><li>Burning at very high temperatures also produces nitrogen oxides, which form nitric acid in rain.</li></ul>`,
+    res:[["vid","Briefing video: chapters 2 and 3, The plant and the clouds","#video",1]] },
+  { n:5, title:"The kitchen", body:`<p>Dadi notices that a turmeric-stained kitchen cloth turns red-brown when she washes it with soap. When lemon juice later spills on the same cloth, the stain turns yellow again.</p>`,
+    res:[["lab","Kitchen test bench: try it yourself","#kitchenlab"],["read","Colourful chemistry: turmeric as an indicator (Questacon)","https://questacon.edu.au/learn-and-play/activities/colourful-chemistry"]] },
+  { n:6, title:"Dada's remedies", body:`<p>Dada gets heartburn after spicy food and chews an antacid tablet that contains magnesium hydroxide.</p><p>To "fix" the pond, he plans to pour caustic soda (sodium hydroxide) flakes into it. A neighbour suggests spreading agricultural lime (powdered limestone, calcium carbonate) instead.</p>`,
+    res:[["lab","Pond pH lab: test both treatments","#pondlab"]] },
+  { n:7, title:"Fact sheet from the agriculture office", body:`<ul>
+      <li>When soil pH falls below about 5, aluminium compounds in the soil dissolve and release Al³⁺ ions. Rainwater washes these ions into ponds and rivers, where they damage fish gills.</li>
+      <li>Ammonium-based fertilisers, such as ammonium sulfate, make soil more acidic over several years.</li>
+      <li>Calcium carbonate is insoluble in water. It reacts only while acid is present.</li></ul>`,
+    res:[["read","How a limestone scrubber removes sulfur dioxide (SAVREE)","https://savree.com/en/encyclopedia/flue-gas-desulphuriser"]] }
+];
+const KIND = {vid:"Video", read:"Read", lab:"Lab"};
+function evHTML(e){
+  const res = e.res.map(([k,t,u,ch]) => {
+    const internal = u.startsWith("#");
+    return `<a href="${u}" ${internal ? `data-goto="${u.slice(1)}"${ch!==undefined?` data-chapter="${ch}"`:""}` : `target="_blank" rel="noopener"`}><span class="kind ${k}">${KIND[k]}</span><span>${t}</span></a>`;
+  }).join("");
+  return `<article class="ev"><span class="tag"><b>${e.n}</b>Evidence ${e.n}</span><h3>${e.title}</h3>${e.body}<div class="res">${res}</div></article>`;
+}
+document.getElementById("evidence").innerHTML = EVIDENCE.map(evHTML).join("");
+document.getElementById("evidence2").innerHTML = EVIDENCE.map(evHTML).join("");
+
+const T1 = `<p class="stem"><b>Table 1 – Soil pH of six fields</b></p>
+<table class="data"><thead><tr><th>Field</th><th>Distance from industrial estate / km</th><th>Position relative to wind</th><th>Fertiliser used</th><th>Soil pH</th></tr></thead><tbody>
+<tr><td>A</td><td>0.5</td><td>Downwind</td><td>Cow-dung manure</td><td>4.6</td></tr>
+<tr class="hl"><td>B (Patel farm)</td><td>1</td><td>Downwind</td><td>Cow-dung manure</td><td>4.9</td></tr>
+<tr><td>C</td><td>2</td><td>Downwind</td><td>Ammonium sulfate</td><td>4.7</td></tr>
+<tr><td>D</td><td>4</td><td>Upwind</td><td>Cow-dung manure</td><td>6.5</td></tr>
+<tr><td>E</td><td>8</td><td>Downwind</td><td>Cow-dung manure</td><td>6.2</td></tr>
+<tr><td>F</td><td>8</td><td>Upwind</td><td>Ammonium sulfate</td><td>5.3</td></tr></tbody></table>`;
+const T2 = `<p class="stem"><b>Table 2 – Pond pH from Dada's notebook (this year)</b></p>
+<table class="data"><thead><tr><th>Month</th><th>Weather</th><th>Pond pH</th><th>Notes</th></tr></thead><tbody>
+<tr><td>March</td><td>Dry</td><td>6.4</td><td>Fish healthy</td></tr>
+<tr><td>May</td><td>Dry, hot</td><td>6.3</td><td>Fish healthy</td></tr>
+<tr class="hl"><td>July</td><td>First heavy monsoon rain</td><td>4.8</td><td>Dead fish found</td></tr>
+<tr class="hl"><td>August</td><td>Heavy rain</td><td>4.6</td><td>More dead fish</td></tr>
+<tr><td>October</td><td>Rain ended</td><td>5.5</td><td>No new deaths</td></tr></tbody></table>`;
+const SOL = `<table class="data"><thead><tr><th>Solution</th><th>Description</th></tr></thead><tbody>
+<tr><td>P</td><td>Dada adds caustic soda flakes to the pond every month.</td></tr>
+<tr><td>Q</td><td>Farmers spread agricultural lime on their fields and in the pond once a year.</td></tr>
+<tr><td>R</td><td>The plant must fit a scrubber that removes sulfur dioxide from chimney gases using wet limestone before the gases are released.</td></tr></tbody></table>`;
+const L = (id, text, ch) => `<a href="#${id}" data-goto="${id}"${ch!==undefined?` data-chapter="${ch}"`:""}>${text}</a>`;
+
+const SECTIONS = [
+ { id:"A", title:"Section A – Knowing", strand:"Strand i: explain scientific knowledge · 13 marks", qs:[
+  {q:"1(a)", m:2, t:`<span class="cmd">State</span> the range of pH values for an acidic solution, a neutral solution and an alkaline solution.`},
+  {q:"1(b)", m:2, t:`<span class="cmd">Explain</span>, in terms of the ions present, why the pond water in Evidence 2 is acidic.`},
+  {q:"1(c)", m:2, t:`<span class="cmd">Explain</span> why unpolluted rainwater is slightly acidic, even in places far away from factories.`},
+  {q:"1(d)", m:3, t:`Using Evidence 4, <span class="cmd">describe</span> how burning sulfur-containing coal at the plant can make the rain on the farm more acidic. Include at least one word or symbol equation.`,
+     hint:`Rewatch ${L("video","briefing video chapters 2 and 3",1)}.`},
+  {q:"1(e)", m:2, t:`Meera reads that when pH falls by one unit, the hydrogen ion concentration becomes ten times greater. <span class="cmd">Explain</span> why the pH scale is described as logarithmic, and why a small change in pH can matter to living things in the pond.`,
+     hint:`Use the ${L("pondlab","Pond pH lab")} to see how the fish respond as the pH changes.`},
+  {q:"1(f)", m:2, t:`<span class="cmd">Outline</span> why Meera chose universal indicator rather than litmus paper for her tests in Evidence 2.`,
+     hint:`Compare the indicator panels in the ${L("pondlab","Pond pH lab")}.`}
+ ]},
+ { id:"B", title:"Section B – Applying", strand:"Strand ii: apply knowledge to familiar and unfamiliar situations · 15 marks", qs:[
+  {head:"Question 2 – The turmeric cloth (Evidence 5)"},
+  {q:"2(a)", m:1, t:`<span class="cmd">Identify</span> the role that turmeric plays in Dadi's kitchen observation.`, hint:`Try the ${L("kitchenlab","Kitchen test bench")}.`},
+  {q:"2(b)", m:2, t:`<span class="cmd">Explain</span> the two colour changes Dadi saw, referring to the nature of soap and lemon juice.`},
+  {q:"2(c)(i)", m:1, t:`<span class="cmd">Predict</span> the colour of a turmeric stain if it is washed with baking soda solution. <span class="cmd">Justify</span> your prediction.`},
+  {q:"2(c)(ii)", m:1, t:`<span class="cmd">Predict</span> the colour of a turmeric stain if it is washed with vinegar. <span class="cmd">Justify</span> your prediction.`},
+  {head:"Question 3 – Dada's heartburn (Evidence 6)"},
+  {q:"3(a)", m:2, t:`<span class="cmd">Name</span> the type of reaction that takes place when the antacid reaches the stomach, and <span class="cmd">write</span> a word equation for it. The stomach contains hydrochloric acid.`},
+  {q:"3(b)", m:1, t:`<span class="cmd">Explain</span> why chewing the tablet relieves Dada's heartburn.`},
+  {head:"Question 4 – Treating the pond (Evidence 6 and 7)"},
+  {q:"4(a)", m:2, t:`<span class="cmd">Write</span> a word equation for the reaction between agricultural lime and the sulfuric acid in the pond.`},
+  {q:"4(b)", m:2, t:`<span class="cmd">Suggest</span> two reasons why agricultural lime is a better choice than caustic soda for treating the pond.`,
+     hint:`Test several scoops of each treatment in the ${L("pondlab","Pond pH lab")}.`},
+  {head:"Question 5 – Connecting the clues (Evidence 1, 3 and 7)"},
+  {q:"5(a)", m:2, t:`<span class="cmd">Suggest</span> why the fish died soon after the first heavy monsoon rains, rather than slowly throughout the year.`},
+  {q:"5(b)", m:1, t:`The snail shells and the marble statue were both damaged. <span class="cmd">Suggest</span> the compound they have in common and explain why acid rain damages them.`}
+ ]},
+ { id:"C", title:"Section C – Analysing and evaluating", strand:"Strand iii: analyse and evaluate information to make scientifically supported judgments · 12 marks",
+   intro:`<p>Meera borrowed a soil pH kit from her school and tested fields around the village (see the map in the case file). She also found Dada's notebook, where he records the pond's pH each time he cleans the pond.</p>${T1}${T2}`, qs:[
+  {head:"Question 6"},
+  {q:"6(a)", m:3, t:`<span class="cmd">Analyse</span> Table 1. Describe the trend in soil pH for the fields that use cow-dung manure, and identify which field(s) do not fit this trend. Suggest a reason for each field that does not fit.`},
+  {q:"6(b)", m:2, t:`<span class="cmd">Analyse</span> Table 2. Describe the pattern in the pond's pH through the year and explain it using the case file.`},
+  {q:"6(c)", m:3, t:`Meera concludes: <i>"The boiler plant is the only reason the farm has become acidic."</i> <span class="cmd">Evaluate</span> this conclusion using evidence from Tables 1 and 2 and the case file.`},
+  {head:"Question 7"},
+  {q:"7", m:4, pre:SOL, t:`The village panchayat is considering three solutions (above). <span class="cmd">Evaluate</span> solutions P, Q and R. <span class="cmd">Justify</span> which solution, or combination of solutions, would best protect the farm in the long term.`,
+     hint:`What is a scrubber? <a href="https://savree.com/en/encyclopedia/flue-gas-desulphuriser" target="_blank" rel="noopener">Read how a limestone scrubber works</a>, and rewatch ${L("video","the final chapter of the video",5)}.`}
+ ]}
+];
+const ALL_Q = SECTIONS.flatMap(s => s.qs.filter(x => x.q));
+const QIDS = ALL_Q.map(x => x.q);
+const qid = q => "q_" + q.replace(/[^a-z0-9]/gi, "");
+
+SECTIONS.forEach((s, i) => {
+  const next = i < SECTIONS.length - 1 ? "p-" + SECTIONS[i+1].id : "p-submit";
+  const prev = i === 0 ? "p-case" : "p-" + SECTIONS[i-1].id;
+  let html = `<div class="card"><h2>${s.title}</h2><p class="sub">${s.strand}</p>${s.intro || ""}`;
+  s.qs.forEach(x => {
+    if (x.head) { html += `<h3 style="margin-top:18px">${x.head}</h3>`; return; }
+    html += `<div class="q">${x.pre || ""}
+      <div class="qhead"><span class="qnum">${x.q}</span><p class="qtext">${x.t}</p><span class="marks">${x.m} mark${x.m>1?"s":""}</span></div>
+      ${x.hint ? `<p class="hint">${x.hint}</p>` : ""}
+      <textarea id="${qid(x.q)}" data-q="${x.q}" aria-label="Answer to question ${x.q}" spellcheck="true"></textarea>
+      <div class="wc" id="${qid(x.q)}_wc">0 words</div></div>`;
+  });
+  html += `</div><div class="navrow"><button class="btn secondary" data-go="${prev}">Back</button><button class="btn primary" data-go="${next}">${next === "p-submit" ? "Review and submit" : "Next section"}</button></div>`;
+  document.getElementById("p-" + s.id).innerHTML = html;
+});
+
+// ================= Navigation =================
+const panels = [...document.querySelectorAll(".panel")];
+const tablist = document.getElementById("tablist");
+panels.filter(p => p.id !== "p-teacher").forEach(p => {
+  const b = document.createElement("button");
+  b.setAttribute("role","tab"); b.dataset.go = p.id;
+  b.innerHTML = p.dataset.title + (/^p-[ABC]$/.test(p.id) ? ` <span class="dot" id="dot-${p.id}">0</span>` : "");
+  tablist.appendChild(b);
+});
+function go(id, keepScroll){
+  panels.forEach(p => p.classList.toggle("on", p.id === id));
+  tablist.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.go === id));
+  document.getElementById("openCase").hidden = !/^p-[ABC]$/.test(id);
+  document.body.classList.toggle("teacher", id === "p-teacher");
+  document.getElementById("teacherBtn").textContent = id === "p-teacher" ? "Back to paper" : "Teacher login";
+  if (id === "p-submit") buildReview();
+  if (id !== "p-teacher") { state.tab = id; persistSoon(); }
+  if (id !== "p-case") vPause();
+  if (!keepScroll) window.scrollTo({top:0});
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) { go(g.dataset.go); return; }
+  const to = e.target.closest("[data-goto]");
+  if (to) {
+    e.preventDefault(); toggleDrawer(false); go("p-case", true);
+    const el = document.getElementById(to.dataset.goto);
+    if (el.tagName === "DETAILS") el.open = true;
+    if (to.dataset.chapter !== undefined) vSeek(CHAPTERS[+to.dataset.chapter].s);
+    setTimeout(() => el.scrollIntoView({behavior:"smooth", block:"start"}), 50);
+    return;
+  }
+  if (e.target.closest("[data-close]")) toggleDrawer(false);
+  const r = e.target.closest("[data-jump]");
+  if (r) { e.preventDefault(); const sec = SECTIONS.find(s => s.qs.some(x => x.q === r.dataset.jump)); go("p-" + sec.id);
+    setTimeout(() => { const el = document.getElementById(qid(r.dataset.jump)); el.scrollIntoView({block:"center"}); el.focus(); }, 60); }
+});
+function toggleDrawer(on){ const d = document.getElementById("drawer"); d.classList.toggle("on", on); d.setAttribute("aria-hidden", !on); }
+document.getElementById("openCase").addEventListener("click", () => toggleDrawer(true));
+document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleDrawer(false); closeModal(); } });
+
+// ================= Student storage + live sync =================
+function load(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ return {}; } }
+function store(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; } catch(e){ return false; } }
+let state = load();
+state.answers = state.answers || {};
+if (!state.opened) state.opened = new Date().toISOString();
+
+const info = { name:document.getElementById("name"), cls:document.getElementById("cls"), roll:document.getElementById("roll") };
+const areas = [...document.querySelectorAll("textarea[data-q]")];
+Object.entries(info).forEach(([k, el]) => el.value = state[k] || "");
+areas.forEach(t => t.value = state.answers[t.dataset.q] || "");
+
+const words = s => ((s || "").trim().match(/\S+/g) || []).length;
+const answeredCount = () => areas.filter(t => words(t.value)).length;
+function refresh(){
+  areas.forEach(t => { const w = words(t.value); document.getElementById(t.id + "_wc").textContent = w + (w === 1 ? " word" : " words"); });
+  SECTIONS.forEach(s => {
+    const qs = s.qs.filter(x => x.q), d = qs.filter(x => words(document.getElementById(qid(x.q)).value)).length;
+    document.getElementById("dot-p-" + s.id).textContent = d + "/" + qs.length;
+  });
+  const done = answeredCount();
+  document.getElementById("count").textContent = `${done} of ${areas.length} answered`;
+  document.getElementById("prog").style.width = (100 * done / areas.length) + "%";
+}
+let saveTimer, syncTimer, lastSync = "";
+const savedEl = document.getElementById("saved");
+function statusLine(){
+  const parts = [state.savedAt ? "Saved on this device " + state.savedAt : "Not saved yet"];
+  if (SCRIPT_URL && lastSync) parts.push("sent to teacher " + lastSync);
+  savedEl.textContent = parts.join(" · ");
+}
+function persist(){
+  Object.entries(info).forEach(([k, el]) => state[k] = el.value);
+  areas.forEach(a => state.answers[a.dataset.q] = a.value);
+  state.savedAt = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  if (!store()) state.savedAt = "";
+  statusLine();
+}
+function persistSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(persist, 500); }
+const studentId = () => [info.cls.value, info.roll.value, info.name.value].map(s => s.trim().toLowerCase().replace(/\s+/g, " ")).join(" | ");
+function payload(action){
+  const start = new Date(state.answerStart || state.opened);
+  return { action, id: studentId(), name: info.name.value.trim(), cls: info.cls.value.trim(), roll: info.roll.value.trim(),
+    started: start.toLocaleString(), minutes: Math.round((Date.now() - start) / 60000),
+    answered: answeredCount(), questions: QIDS, answers: Object.fromEntries(areas.map(a => [a.dataset.q, a.value])) };
+}
+const canSync = () => SCRIPT_URL && !state.submitted && info.name.value.trim() && info.roll.value.trim();
+async function syncNow(action = "save"){
+  if (!canSync()) return false;
+  try {
+    await fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(payload(action))});
+    lastSync = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); statusLine(); return true;
+  } catch (e) { savedEl.textContent = "Saved on this device · could not reach teacher (will retry)"; return false; }
+}
+function syncSoon(){ clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow("save"), 8000); }
+document.addEventListener("input", e => {
+  if (!e.target.closest("main") || e.target.closest("#p-teacher")) return;
+  if (e.target.matches("textarea[data-q]") && !state.answerStart) state.answerStart = new Date().toISOString();
+  refresh(); persistSoon(); syncSoon();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && canSync() && navigator.sendBeacon) {
+    persist(); navigator.sendBeacon(SCRIPT_URL, new Blob([JSON.stringify(payload("save"))], {type:"text/plain"}));
+  }
+});
+refresh(); statusLine();
+
+// countdown (starts at the first typed answer; it never locks the paper)
+const clock = document.getElementById("clock");
+setInterval(() => {
+  if (!state.answerStart) return;
+  const left = MINUTES * 60 - Math.floor((Date.now() - new Date(state.answerStart)) / 1000);
+  const a = Math.abs(left), mm = String(Math.floor(a / 60)).padStart(2, "0"), ss = String(a % 60).padStart(2, "0");
+  clock.textContent = (left < 0 ? "+" : "") + mm + ":" + ss + (left < 0 ? " over" : "");
+  clock.classList.toggle("low", left < 300);
+}, 1000);
+
+// review + submit
+function buildReview(){
+  document.getElementById("review").innerHTML = ALL_Q.map(x => {
+    const w = words(document.getElementById(qid(x.q)).value);
+    return `<li><a href="#" data-jump="${x.q}">Q${x.q}</a> – ${w ? `<span class="y">${w} words</span>` : `<span class="n">empty</span>`}</li>`;
+  }).join("");
+}
+const msg = document.getElementById("msg");
+const show = (el, text, kind) => { el.className = "msg " + kind; el.textContent = text; };
+const submitBtn = document.getElementById("submit");
+function lockPaper(){ areas.forEach(a => a.readOnly = true); Object.values(info).forEach(i => i.readOnly = true); submitBtn.disabled = true; submitBtn.textContent = "Submitted"; }
+if (state.submitted) { lockPaper(); show(msg, "You have already submitted. You can still download your paper as a PDF.", "ok"); }
+let blankOk = false;
+submitBtn.addEventListener("click", async () => {
+  if (!info.name.value.trim() || !info.roll.value.trim() || !info.cls.value.trim()) { show(msg, "Please add your name, class and roll number on the Start tab before submitting.", "warn"); return; }
+  const blank = ALL_Q.filter(x => !words(document.getElementById(qid(x.q)).value)).map(x => x.q);
+  if (blank.length && !blankOk) { blankOk = true; show(msg, `Still empty: ${blank.join(", ")}. Press Submit again if you are sure.`, "warn"); return; }
+  persist();
+  if (!SCRIPT_URL) { show(msg, "Online submission is not set up. Download your paper as a PDF and give it to your teacher.", "warn"); return; }
+  submitBtn.disabled = true; submitBtn.textContent = "Submitting…";
+  const ok = await syncNow("submit");
+  if (ok) { state.submitted = new Date().toISOString(); store(); lockPaper(); show(msg, "Submitted. Your teacher has your answers. Download your paper as a PDF for your records.", "ok"); }
+  else { submitBtn.disabled = false; submitBtn.textContent = "Submit answers"; show(msg, "Could not reach the server. Check your internet and try again, or download your paper as a PDF and give it to your teacher.", "warn"); }
+});
+document.getElementById("pdfMine").addEventListener("click", () => {
+  persist();
+  makePDF({ name: info.name.value.trim(), cls: info.cls.value.trim(), roll: info.roll.value.trim(),
+            status: state.submitted ? "Submitted" : "Not yet submitted", answers: state.answers });
+});
+
+// ================= PDF =================
+const SUBS = {"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₓ":"x","⁺":"+","⁻":"-","³":"3","²":"2","–":"-","—":"-","→":"->","’":"'","‘":"'","“":'"',"”":'"',"…":"...","·":"-","×":"x","°":" deg"};
+const pdfSafe = s => String(s || "").replace(/[₀-₉ₓ⁺⁻³²–—→’‘“”…·×°]/g, c => SUBS[c]).replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g, "?");
+const toText = html => { const d = document.createElement("div"); d.innerHTML = html; d.querySelectorAll("table").forEach(t => t.remove()); return d.textContent.replace(/\s+/g, " ").trim(); };
+const tableLines = html => { const d = document.createElement("div"); d.innerHTML = html; return [...d.querySelectorAll("tr")].map(tr => [...tr.children].map(c => c.textContent.trim()).join("  |  ")); };
+let jsPDFPromise;
+function loadJsPDF(){
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  if (!jsPDFPromise) jsPDFPromise = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => window.jspdf ? res(window.jspdf.jsPDF) : rej(); s.onerror = rej;
+    document.head.appendChild(s); setTimeout(rej, 8000);
+  });
+  return jsPDFPromise;
+}
+async function makePDF(rec){
+  let JsPDF;
+  try { JsPDF = await loadJsPDF(); } catch (e) { printFallback(rec); return; }
+  const doc = new JsPDF({unit:"mm", format:"a4"});
+  const W = 210, M = 16, CW = W - 2*M; let y = 18;
+  const need = h => { if (y + h > 282) { doc.addPage(); y = 18; } };
+  const para = (text, size = 10.5, style = "normal", color = [29,43,47], gap = 1.5) => {
+    doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color);
+    doc.splitTextToSize(pdfSafe(text), CW).forEach(line => { need(size * 0.45); doc.text(line, M, y); y += size * 0.45; });
+    y += gap;
+  };
+  doc.setFillColor(15,107,99); doc.rect(0, 0, W, 30, "F");
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.text("The Patel Farm mystery", M, 14);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("MYP Year 5 Sciences - Criterion A: Knowing and understanding - 40 marks", M, 21);
+  y = 40;
+  para(`Name: ${rec.name || "_______________________"}     Class: ${rec.cls || "________"}     Roll no.: ${rec.roll || "______"}`, 11, "bold");
+  if (rec.status) para(`Status: ${rec.status}     Printed: ${new Date().toLocaleString()}`, 9.5, "normal", [95,110,114], 4);
+  if (rec.blank) {
+    para("Case file", 13.5, "bold", [11,79,73], 1);
+    document.querySelectorAll("#p-case .story p").forEach(p => para(p.textContent, 10.5));
+    EVIDENCE.forEach(ev => { need(12); para(`Evidence ${ev.n} - ${ev.title}`, 11, "bold", [184,107,11], 0.5);
+      const d = document.createElement("div"); d.innerHTML = ev.body; d.querySelectorAll(".strip,.scale").forEach(n => n.remove());
+      d.querySelectorAll("p,li").forEach(n => para((n.tagName === "LI" ? "- " : "") + n.textContent.replace(/\s+/g, " ").trim(), 10, "normal", [29,43,47], 0.8)); y += 2; });
+  }
+  SECTIONS.forEach(s => {
+    need(16); y += 2; doc.setDrawColor(226,218,200); doc.line(M, y, W - M, y); y += 6;
+    para(s.title, 13.5, "bold", [11,79,73], 0.5); para(s.strand, 9.5, "normal", [95,110,114], 3);
+    if (s.intro) { para(toText(s.intro), 10); [T1, T2].forEach(t => { tableLines(t).forEach((l, i) => para(l, 9, i ? "normal" : "bold", [29,43,47], 0.2)); y += 3; }); }
+    s.qs.forEach(x => {
+      if (x.head) { need(10); para(x.head, 11.5, "bold", [184,107,11], 1); return; }
+      if (x.pre) tableLines(x.pre).forEach((l, i) => para(l, 9, i ? "normal" : "bold", [29,43,47], 0.2));
+      need(14); para(`${x.q}   ${toText(x.t)}   [${x.m} mark${x.m>1?"s":""}]`, 10.5, "bold", [29,43,47], 1.5);
+      const a = (rec.answers || {})[x.q];
+      if (a && String(a).trim()) {
+        doc.setFont("helvetica","normal"); doc.setFontSize(10.5);
+        const lines = doc.splitTextToSize(pdfSafe(a), CW - 6);
+        lines.forEach(line => { need(5); doc.setDrawColor(15,107,99); doc.setLineWidth(.6); doc.line(M + 1, y - 3.6, M + 1, y + 1); doc.setLineWidth(.2); doc.setTextColor(29,43,47); doc.text(line, M + 5, y); y += 4.9; });
+        y += 4;
+      } else if (rec.blank) {
+        for (let i = 0; i < Math.max(3, x.m * 2); i++) { need(8); doc.setDrawColor(200,200,200); doc.line(M, y + 3, W - M, y + 3); y += 8; }
+        y += 2;
+      } else { para("No answer given.", 10, "italic", [156,63,16], 4); }
+    });
+  });
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8.5); doc.setTextColor(140,140,140); doc.text(`Page ${i} of ${pages}`, W - M, 292, {align:"right"}); doc.text(pdfSafe(rec.name || "Patel Farm mystery"), M, 292); }
+  const who = (rec.name || (rec.blank ? "blank" : "student")).replace(/[^a-z0-9 _-]/gi, "").trim().replace(/\s+/g, "_");
+  doc.save(`Patel_Farm_${who}.pdf`);
+}
+function printFallback(rec){
+  const esc = s => String(s || "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  let h = `<h1>The Patel Farm mystery</h1><p>Name: ${esc(rec.name)} &nbsp; Class: ${esc(rec.cls)} &nbsp; Roll no.: ${esc(rec.roll)}</p>`;
+  SECTIONS.forEach(s => { h += `<h2>${s.title}</h2>`; s.qs.forEach(x => { if (x.head) { h += `<h3>${x.head}</h3>`; return; }
+    h += `<div class="pq">${x.q} ${toText(x.t)} [${x.m}]</div><div class="pa">${esc((rec.answers || {})[x.q])}</div>`; }); });
+  document.getElementById("printArea").innerHTML = h;
+  alertless("PDF library could not load, so the print window opened. Choose \"Save as PDF\" as the printer.");
+  setTimeout(() => window.print(), 100);
+}
+function alertless(t){ const m = document.body.classList.contains("teacher") ? document.getElementById("tMsg") : msg; show(m, t, "warn"); }
+
+// ================= Briefing video (canvas animation) =================
+const CHAPTERS = [
+  {s:0,  e:10, name:"1 The farm", cap:"Valsad district, Gujarat. Ramesh-dada's farm has mango trees, vegetables and a pond full of rohu fish."},
+  {s:10, e:21, name:"2 The plant", cap:"Two years ago a coal-fired boiler plant opened 1 km away. Its coal contains sulfur. Burning the coal releases sulfur dioxide gas."},
+  {s:21, e:33, name:"3 The clouds", cap:"The wind carries the gases towards the farm. In the clouds they react with oxygen and water to form sulfuric acid and nitric acid."},
+  {s:33, e:47, name:"4 First monsoon rain", cap:"July. The first heavy monsoon rain falls on the farm. The pond's pH drops, and dead rohu appear at the edge of the pond."},
+  {s:47, e:59, name:"5 Damage", cap:"Around the farm, the marble statue is wearing away, the iron gate rusts faster, and the spinach leaves have brown spots."},
+  {s:59, e:70, name:"6 Your mission", cap:"Your mission: use the evidence to explain what is happening on the farm, and decide how it should be fixed."}
+];
+const VD = 70;
+const cv = document.getElementById("vcanvas"), cx = cv.getContext("2d");
+const V = {t:0, playing:false, last:0, scene:-1};
+(function setupCanvas(){ const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = 960*dpr; cv.height = 540*dpr; cx.setTransform(dpr,0,0,dpr,0,0); })();
+const chapBox = document.getElementById("vchapters");
+chapBox.innerHTML = CHAPTERS.map((c, i) => `<button data-ch="${i}">${c.name}</button>`).join("");
+chapBox.addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (b) { vSeek(CHAPTERS[+b.dataset.ch].s); vPlay(); } });
+const vplay = document.getElementById("vplay"), vseek = document.getElementById("vseek"), vtime = document.getElementById("vtime");
+const vvoice = document.getElementById("vvoice"), vcaps = document.getElementById("vcaps");
+const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function sceneAt(t){ return Math.max(0, CHAPTERS.findIndex(c => t >= c.s && t < c.e) === -1 ? CHAPTERS.length - 1 : CHAPTERS.findIndex(c => t >= c.s && t < c.e)); }
+function speak(i){
+  if (!vvoice.checked || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(CHAPTERS[i].cap); u.rate = 1.02; u.lang = "en-IN"; speechSynthesis.speak(u);
+}
+function vPlay(){ if (V.t >= VD) V.t = 0; V.playing = true; V.last = performance.now(); V.scene = -1; vplay.textContent = "Pause"; requestAnimationFrame(vLoop); }
+function vPause(){ V.playing = false; vplay.textContent = V.t >= VD ? "Replay" : "Play"; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+function vSeek(t){ V.t = Math.max(0, Math.min(VD, t)); V.scene = -1; vDraw(); }
+function vLoop(now){
+  if (!V.playing) return;
+  V.t += (now - V.last) / 1000; V.last = now;
+  if (V.t >= VD) { V.t = VD; vDraw(); vPause(); return; }
+  const i = sceneAt(V.t); if (i !== V.scene) { V.scene = i; speak(i); }
+  vDraw(); requestAnimationFrame(vLoop);
+}
+vplay.addEventListener("click", () => V.playing ? vPause() : vPlay());
+cv.addEventListener("click", () => V.playing ? vPause() : vPlay());
+vseek.addEventListener("input", () => { vSeek(+vseek.value); if (V.playing) { V.scene = -1; } });
+vvoice.addEventListener("change", () => { if (!vvoice.checked && "speechSynthesis" in window) speechSynthesis.cancel(); else if (V.playing) speak(sceneAt(V.t)); });
+vcaps.addEventListener("change", vDraw);
+
+// drawing helpers
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix = (c1, c2, k) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], k))).join(",")})`;
+function sky(k){ const g = cx.createLinearGradient(0,0,0,360); g.addColorStop(0, mix([120,190,235],[110,120,130],k)); g.addColorStop(1, mix([214,236,247],[170,176,182],k)); cx.fillStyle = g; cx.fillRect(0,0,960,540); }
+function ground(k){ cx.fillStyle = mix([150,196,98],[128,160,96],k); cx.fillRect(0,330,960,210); cx.fillStyle = mix([128,176,80],[110,140,84],k); for (let i=0;i<14;i++){ cx.fillRect(i*72, 345+ (i%2)*10, 50, 4); } }
+function sun(x,y,a){ cx.globalAlpha = a; cx.fillStyle = "#ffd54f"; cx.beginPath(); cx.arc(x,y,34,0,7); cx.fill(); cx.globalAlpha = 1; }
+function tree(x,y){ cx.fillStyle = "#6d4c2f"; cx.fillRect(x-7,y-10,14,60); cx.fillStyle = "#2e7d32"; [[0,-40,42],[-28,-20,30],[28,-20,30],[0,-12,30]].forEach(([dx,dy,r]) => { cx.beginPath(); cx.arc(x+dx,y+dy,r,0,7); cx.fill(); }); cx.fillStyle="#f9a825"; [[-14,-30],[16,-36],[4,-10],[-22,-6]].forEach(([dx,dy])=>{cx.beginPath();cx.ellipse(x+dx,y+dy,5,7,0,0,7);cx.fill();}); }
+function house(x,y){ cx.fillStyle="#f3e3c3"; cx.fillRect(x,y,120,80); cx.fillStyle="#b5523b"; cx.beginPath(); cx.moveTo(x-12,y); cx.lineTo(x+60,y-48); cx.lineTo(x+132,y); cx.fill(); cx.fillStyle="#6b4a33"; cx.fillRect(x+48,y+34,26,46); cx.fillStyle="#8fc1d6"; cx.fillRect(x+12,y+22,24,20); cx.fillRect(x+86,y+22,24,20); }
+function pond(x,y,w,h,col){ cx.fillStyle="#6f8f4c"; cx.beginPath(); cx.ellipse(x,y,w+10,h+8,0,0,7); cx.fill(); cx.fillStyle=col; cx.beginPath(); cx.ellipse(x,y,w,h,0,0,7); cx.fill(); cx.strokeStyle="rgba(255,255,255,.35)"; cx.lineWidth=2; cx.beginPath(); cx.ellipse(x-w*.3,y-h*.35,w*.25,3,0,0,7); cx.stroke(); }
+function fish(x,y,dir,col,dead){ cx.save(); cx.translate(x,y); cx.scale(dir,dead?-1:1); cx.fillStyle=col; cx.beginPath(); cx.ellipse(0,0,18,8,0,0,7); cx.fill(); cx.beginPath(); cx.moveTo(-16,0); cx.lineTo(-28,-8); cx.lineTo(-28,8); cx.fill(); cx.fillStyle="#1d2b2f"; if (dead){ cx.font="bold 9px Segoe UI, sans-serif"; cx.fillText("x",8,3);} else { cx.beginPath(); cx.arc(9,-2,2,0,7); cx.fill(); } cx.restore(); }
+function plant(x,y,a){ cx.globalAlpha=a; cx.fillStyle="#7a7f83"; cx.fillRect(x,y,150,110); cx.fillStyle="#5e6367"; cx.fillRect(x+96,y-120,30,122); cx.fillStyle="#b23b2a"; cx.fillRect(x+96,y-120,30,10); cx.fillRect(x+96,y-90,30,8); cx.fillStyle="#c7d3d9"; for(let i=0;i<4;i++) cx.fillRect(x+12+i*20,y+20,12,14); cx.fillStyle="#fff"; cx.font="bold 15px Segoe UI, sans-serif"; cx.fillText("Boiler plant",x+22,y+90); cx.globalAlpha=1; }
+function puff(x,y,r,a,label){ cx.globalAlpha=a; cx.fillStyle="#b9bec2"; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); if(label){ cx.fillStyle="#2b3437"; cx.font="bold 13px Segoe UI, sans-serif"; cx.textAlign="center"; cx.fillText(label,x,y+4); cx.textAlign="left"; } cx.globalAlpha=1; }
+function cloud(x,y,s,dark){ cx.fillStyle=mix([245,247,248],[110,118,124],dark); [[0,0,40],[40,-14,48],[86,0,38],[44,12,40]].forEach(([dx,dy,r])=>{cx.beginPath();cx.arc(x+dx*s,y+dy*s,r*s,0,7);cx.fill();}); }
+function label(text,x,y,bg="#ffffff",fg="#1d2b2f",size=17){ cx.font=`600 ${size}px Segoe UI, sans-serif`; const w=cx.measureText(text).width+20; cx.fillStyle=bg; roundRect(x-w/2,y-size-6,w,size+14,8); cx.fill(); cx.fillStyle=fg; cx.textAlign="center"; cx.fillText(text,x,y); cx.textAlign="left"; }
+function roundRect(x,y,w,h,r){ cx.beginPath(); cx.moveTo(x+r,y); cx.arcTo(x+w,y,x+w,y+h,r); cx.arcTo(x+w,y+h,x,y+h,r); cx.arcTo(x,y+h,x,y,r); cx.arcTo(x,y,x+w,y,r); cx.closePath(); }
+function arrow(x1,y1,x2,y2,col="#ffffff"){ cx.strokeStyle=col; cx.fillStyle=col; cx.lineWidth=4; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke(); const a=Math.atan2(y2-y1,x2-x1); cx.beginPath(); cx.moveTo(x2,y2); cx.lineTo(x2-14*Math.cos(a-.4),y2-14*Math.sin(a-.4)); cx.lineTo(x2-14*Math.cos(a+.4),y2-14*Math.sin(a+.4)); cx.fill(); }
+function meter(x,y,val,col){ cx.fillStyle="#263538"; roundRect(x,y,120,62,10); cx.fill(); cx.fillStyle="#8ff0d9"; cx.font="bold 30px Segoe UI, sans-serif"; cx.fillText(val.toFixed(1),x+18,y+42); cx.fillStyle="#cfe"; cx.font="12px Segoe UI, sans-serif"; cx.fillText("pH",x+86,y+42); cx.fillStyle=col; cx.fillRect(x+10,y+50,100,6); }
+function phCol(p){ const S=[[0,[211,47,47]],[3,[239,108,0]],[5,[249,168,37]],[6,[253,216,53]],[7,[67,160,71]],[8,[0,137,123]],[10,[30,136,229]],[12,[57,73,171]],[14,[106,27,154]]]; for(let i=1;i<S.length;i++){ if(p<=S[i][0]){ const k=(p-S[i-1][0])/(S[i][0]-S[i-1][0]); return mix(S[i-1][1],S[i][1],k);} } return "rgb(106,27,154)"; }
+function farm(t,k,fishState){
+  sky(k); sun(880,60,1-k); ground(k); house(620,250); tree(820,300); tree(900,320); tree(540,300);
+  pond(420,420,170,46,mix([78,159,176],[96,140,150],k));
+  const fs = fishState || [0,0,0,0];
+  [[340,410,1],[470,425,-1],[400,440,1],[510,405,-1]].forEach(([x,y,d],i)=>{ const dead=fs[i]; const xx = dead? x : x + Math.sin(t*1.4+i)*30*d; const yy = dead ? 388 + i*3 : y + Math.sin(t*2+i)*4; fish(xx,yy,d,dead?"#9aa3a6":"#e07a3f",dead); });
+}
+function vDraw(){
+  const t = V.t; const i = sceneAt(t); const c = CHAPTERS[i]; const lt = t - c.s;
+  cx.clearRect(0,0,960,540);
+  if (i === 0){
+    farm(t,0);
+    const a = ease(lt/1.2) * (1 - ease((lt-6)/1.5));
+    cx.globalAlpha = a; cx.fillStyle="rgba(11,79,73,.88)"; roundRect(40,40,470,110,14); cx.fill();
+    cx.fillStyle="#fff"; cx.font="700 38px Segoe UI, sans-serif"; cx.fillText("The Patel Farm mystery",64,95); cx.font="18px Segoe UI, sans-serif"; cx.fillText("A pH case study · Briefing video",66,128); cx.globalAlpha=1;
+    if (lt > 5) label("Rohu fish in the farm pond", 420, 360, "rgba(255,255,255,.92)");
+  } else if (i === 1){
+    farm(t,.15); plant(60,240,ease(lt/1.5));
+    for (let p=0;p<7;p++){ const life=((lt*0.9+p*0.55)%3.8)/3.8; const x=170+life*240; const y=120-life*70; puff(x,y,14+life*22,(1-life)*.95*ease(lt/2), life>.25&&life<.75&&p%2===0?"SO₂":""); }
+    if (lt>3.5) label("sulfur + oxygen → sulfur dioxide", 600, 90, "rgba(255,255,255,.95)");
+    if (lt>6.5) label("S + O₂ → SO₂", 600, 140, "#0f6b63", "#fff", 20);
+  } else if (i === 2){
+    const k=ease(lt/10)*.55; farm(t,k); plant(60,240,1);
+    const cxp = 160 + ease(lt/9)*360;
+    cloud(cxp,110,1.4,k*1.2); cloud(cxp-120,150,1,k);
+    for(let w=0;w<3;w++){ const ox=((lt*80+w*200)%700); arrow(120+ox,230+w*18,190+ox,230+w*18,"rgba(255,255,255,.8)"); }
+    if (lt>3) label("SO₂ + O₂ + H₂O → sulfuric acid (H₂SO₄)", 520, 60, "rgba(255,255,255,.95)");
+    if (lt>7) label("Nitrogen oxides + H₂O → nitric acid (HNO₃)", 520, 290, "rgba(255,255,255,.95)");
+  } else if (i === 3){
+    const k=.75; farm(t,k, [lt>7,lt>8.5,0,lt>10.5]);
+    cloud(200,90,1.5,1); cloud(470,70,1.7,1); cloud(720,95,1.4,1);
+    cx.strokeStyle="rgba(210,225,235,.85)"; cx.lineWidth=2; for(let d=0;d<120;d++){ const x=(d*83)%960; const y=((lt*420+d*57)%460)+80; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(x-4,y+14); cx.stroke(); }
+    const ph = lerp(6.4,4.8,ease((lt-1)/7)); meter(790,380,ph,phCol(ph));
+    label("Pond pH", 850, 370, "rgba(255,255,255,.95)", "#1d2b2f", 14);
+    if (lt>4){ ["Al³⁺","Al³⁺","Al³⁺"].forEach((s,j)=>{ const p=((lt*.5+j*.33)%1); cx.globalAlpha=1-p*.6; label(s, 230+j*30+p*90, 380+p*30, "#fbe9df", "#9c3f10", 13); cx.globalAlpha=1; }); }
+    if (lt>9) label("Dead rohu at the pond's edge", 420, 330, "#9c3f10", "#fff", 17);
+  } else if (i === 4){
+    cx.fillStyle="#e9e3d6"; cx.fillRect(0,0,960,540);
+    const e = ease(lt/9);
+    const panelsX=[40,350,660];
+    ["Marble statue","Iron gate","Spinach leaf"].forEach((n,j)=>{ cx.fillStyle="#fff"; roundRect(panelsX[j],60,260,330,14); cx.fill(); cx.fillStyle="#1d2b2f"; cx.font="700 19px Segoe UI, sans-serif"; cx.fillText(n,panelsX[j]+20,96); });
+    // statue
+    const sx=170, sy=330; cx.fillStyle="#e8e6e1"; cx.strokeStyle="#b9b4aa"; cx.lineWidth=2;
+    cx.fillRect(sx-50,sy,100,26); cx.strokeRect(sx-50,sy,100,26);
+    cx.beginPath(); cx.moveTo(sx-34,sy); cx.quadraticCurveTo(sx-40,sy-110,sx,sy-150); cx.quadraticCurveTo(sx+40,sy-110,sx+34,sy); cx.closePath(); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.arc(sx,sy-170,26,0,7); cx.fill(); cx.stroke();
+    cx.globalAlpha = 1-e; cx.strokeStyle="#8f897d"; cx.lineWidth=2;
+    cx.beginPath(); cx.arc(sx-9,sy-174,3,0,7); cx.arc(sx+9,sy-174,3,0,7); cx.stroke(); cx.beginPath(); cx.arc(sx,sy-163,8,.2,2.9); cx.stroke();
+    for(let r=0;r<4;r++){ cx.beginPath(); cx.moveTo(sx-24,sy-30-r*24); cx.quadraticCurveTo(sx,sy-20-r*24,sx+24,sy-30-r*24); cx.stroke(); }
+    cx.globalAlpha=1; cx.fillStyle="rgba(150,140,125,"+(.5*e)+")"; for(let p=0;p<30;p++){ cx.beginPath(); cx.arc(sx-30+((p*37)%60), sy-160+((p*53)%150), 2.5,0,7); cx.fill(); }
+    // gate
+    const gx=400; cx.strokeStyle="#39403f"; cx.lineWidth=7; for(let b=0;b<6;b++){ cx.beginPath(); cx.moveTo(gx+b*32,150); cx.lineTo(gx+b*32,350); cx.stroke(); } cx.beginPath(); cx.moveTo(gx-6,170); cx.lineTo(gx+166,170); cx.moveTo(gx-6,330); cx.lineTo(gx+166,330); cx.stroke();
+    for(let p=0;p<26;p++){ const bx=gx+(p%6)*32, by=160+((p*41)%185); cx.fillStyle=`rgba(${170+(p%3)*15},${80+(p%4)*10},30,${.85*ease((e*26-p)/3)})`; cx.beginPath(); cx.ellipse(bx,by,6+ (p%3)*2,9,0,0,7); cx.fill(); }
+    // leaf
+    const lx=790, ly=230; cx.fillStyle="#3f8f3a"; cx.beginPath(); cx.moveTo(lx,ly-120); cx.bezierCurveTo(lx+110,ly-80,lx+90,ly+90,lx,ly+120); cx.bezierCurveTo(lx-90,ly+90,lx-110,ly-80,lx,ly-120); cx.fill(); cx.strokeStyle="#2c6a28"; cx.lineWidth=3; cx.beginPath(); cx.moveTo(lx,ly-110); cx.lineTo(lx,ly+115); cx.stroke();
+    for(let p=0;p<16;p++){ const a=ease((e*16-p)/2); if(a<=0) continue; cx.fillStyle=`rgba(122,76,36,${a})`; cx.beginPath(); cx.arc(lx-50+((p*29)%100), ly-80+((p*47)%170), 5+(p%3)*2,0,7); cx.fill(); }
+    label("Over two years…", 480, 450, "#0f6b63", "#fff", 18);
+  } else {
+    cx.fillStyle="#0e3b37"; cx.fillRect(0,0,960,540);
+    const a = ease(lt/1.5);
+    cx.globalAlpha=a; cx.strokeStyle="#8ff0d9"; cx.lineWidth=10; cx.beginPath(); cx.arc(250,230,90,0,7); cx.stroke(); cx.lineWidth=16; cx.beginPath(); cx.moveTo(315,295); cx.lineTo(390,370); cx.stroke();
+    cx.fillStyle="#8ff0d9"; cx.font="700 110px Segoe UI, sans-serif"; cx.textAlign="center"; cx.fillText("?",250,268); cx.textAlign="left";
+    cx.fillStyle="#fff"; cx.font="700 40px Segoe UI, sans-serif"; cx.fillText("Your mission",440,170);
+    cx.font="22px Segoe UI, sans-serif"; ["Use Evidence 1 to 7 to explain","what is happening on the farm.","Then decide how it should be fixed."].forEach((l,j)=>cx.fillText(l,440,220+j*34));
+    for(let n=1;n<=7;n++){ const k=ease((lt-1.5-n*.5)/.6); if(k<=0) continue; cx.globalAlpha=k*a; cx.fillStyle="#f9a825"; cx.beginPath(); cx.arc(440+(n-1)*58,360,22,0,7); cx.fill(); cx.fillStyle="#0e3b37"; cx.font="700 20px Segoe UI, sans-serif"; cx.textAlign="center"; cx.fillText(n,440+(n-1)*58,367); cx.textAlign="left"; }
+    cx.globalAlpha=1;
+  }
+  if (vcaps.checked){ cx.font="20px Segoe UI, sans-serif"; const words=c.cap.split(" "); const lines=[]; let cur=""; words.forEach(w=>{ const tst=cur?cur+" "+w:w; if(cx.measureText(tst).width>860){lines.push(cur);cur=w;} else cur=tst; }); lines.push(cur);
+    const h=lines.length*28+16; cx.fillStyle="rgba(0,0,0,.66)"; cx.fillRect(0,540-h,960,h); cx.fillStyle="#fff"; lines.forEach((l,j)=>cx.fillText(l,50,540-h+32+j*28)); }
+  vseek.value = t; vtime.textContent = `${fmt(t)} / ${fmt(VD)}`;
+  chapBox.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("on", j===i));
+}
+vDraw();
+
+// ================= Pond pH lab =================
+const lab = { ph:6.4, shown:6.4 };
+const $ = id => document.getElementById(id);
+const fishSpots = [[150,215,1],[290,240,-1],[360,205,1],[220,265,-1]];
+function fishSVG(x,y,dir,state){
+  const col = state === "ok" ? "#e07a3f" : state === "stressed" ? "#c99a6a" : "#9aa3a6";
+  const flip = state === "dying" ? -1 : 1;
+  return `<g class="fish" data-x="${x}" data-y="${y}" data-d="${dir}" transform="translate(${x} ${state==="dying"?180:y}) scale(${dir} ${flip})">
+    <ellipse rx="18" ry="8" fill="${col}"/><path d="M-16 0 L-28 -8 L-28 8Z" fill="${col}"/>${state==="dying"?`<text x="6" y="3" font-size="9" font-weight="700">x</text>`:`<circle cx="9" cy="-2" r="2" fill="#1d2b2f"/>`}</g>`;
+}
+function fishState(p){ return p >= 6 && p <= 8.5 ? "ok" : (p >= 5 && p < 6) || (p > 8.5 && p <= 9.5) ? "stressed" : "dying"; }
+function labRender(){
+  const p = lab.ph;
+  $("phBig").textContent = p.toFixed(1); $("probeText").textContent = p.toFixed(1);
+  $("phWord").textContent = p < 5 ? "acidic" : p < 6.8 ? "slightly acidic" : p <= 7.2 ? "neutral" : p <= 9 ? "slightly alkaline" : "strongly alkaline";
+  const ui = phCol(p); $("swUI").style.background = ui; $("tube").setAttribute("fill", ui);
+  $("txUI").textContent = p < 3 ? "red" : p < 4.5 ? "orange" : p < 6.5 ? "yellow" : p < 7.5 ? "green" : p < 9 ? "blue-green" : p < 11 ? "blue" : "violet";
+  const lit = p < 5 ? ["#d9473f","red"] : p > 8 ? ["#3b6fd1","blue"] : ["#8e5aa8","purple (unclear)"];
+  $("swLit").style.background = lit[0]; $("txLit").textContent = lit[1];
+  const tur = p < 7.4 ? ["#f2c12e","yellow"] : p < 8.6 ? ["#e0892a","orange"] : ["#a8432a","red-brown"];
+  $("swTur").style.background = tur[0]; $("txTur").textContent = tur[1];
+  $("alAl").classList.toggle("on", p < 5);
+  const st = fishState(p);
+  $("fishes").innerHTML = fishSpots.map(([x,y,d],i) => fishSVG(x,y,d, i === 3 && st === "stressed" ? "ok" : st)).join("");
+  $("fishNote").textContent = "Fish: " + (st === "ok" ? "healthy" : st === "stressed" ? "stressed, gasping near the surface" : "dying");
+  $("water").setAttribute("fill", p < 5 ? "#5f9a9a" : p > 9.5 ? "#5a8fae" : "#4e9fb0");
+}
+function labLog(t){ const li = document.createElement("li"); li.textContent = `${t} → pH ${lab.ph.toFixed(1)}`; $("labLog").prepend(li); while ($("labLog").children.length > 8) $("labLog").lastChild.remove(); }
+function rainFx(acid){
+  $("cloud").setAttribute("opacity", "1"); $("skyTop").setAttribute("stop-color", acid ? "#9aa6ad" : "#b8cdd8");
+  let h = ""; for (let i=0;i<40;i++){ const x=(i*37)%500+10, d=(i%7)*0.12; h += `<line x1="${x}" y1="70" x2="${x-4}" y2="84" stroke="${acid?"#c98d4a":"#7fb2d6"}" stroke-width="2"><animate attributeName="y1" from="70" to="170" dur="0.7s" begin="${d}s" repeatCount="2"/><animate attributeName="y2" from="84" to="184" dur="0.7s" begin="${d}s" repeatCount="2"/></line>`; }
+  $("drops").innerHTML = h;
+  setTimeout(() => { $("drops").innerHTML = ""; $("cloud").setAttribute("opacity","0"); $("skyTop").setAttribute("stop-color","#cfe6f2"); }, 1700);
+}
+function bubbleFx(){ let h=""; for(let i=0;i<14;i++){ const x=140+(i*23)%240, d=(i%5)*.15; h+=`<circle cx="${x}" cy="290" r="${3+i%3}" fill="rgba(255,255,255,.75)"><animate attributeName="cy" from="290" to="170" dur="1.2s" begin="${d}s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur="1.2s" begin="${d}s" fill="freeze"/></circle>`; } $("bubbles").innerHTML=h; setTimeout(()=>$("bubbles").innerHTML="",1900); }
+function sinkFx(color){ $("bubbles").innerHTML = `<g>${[0,1,2,3,4,5].map(i=>`<circle cx="${190+i*28}" cy="175" r="4" fill="${color}"><animate attributeName="cy" from="175" to="295" dur="1.3s" begin="${i*.08}s" fill="freeze"/></circle>`).join("")}</g>`; setTimeout(()=>$("bubbles").innerHTML="",1800); }
+document.querySelectorAll("[data-lab]").forEach(b => b.addEventListener("click", () => {
+  const a = b.dataset.lab, p = lab.ph;
+  if (a === "rain") { lab.ph = p + (5.6 - p) * 0.35; rainFx(false); labLog("Normal rain"); }
+  if (a === "acidrain") { lab.ph = p + (4.3 - p) * 0.4; rainFx(true); labLog("Acid rain"); }
+  if (a === "lime") {
+    if (p < 8.1) { lab.ph = Math.min(8.2, p + Math.min(0.8, (8.2 - p) * 0.55)); if (p < 7) bubbleFx(); else sinkFx("#e9e5da"); labLog(p < 7 ? "Lime added: fizzing (CO₂)" : "Lime added: little reaction"); }
+    else { sinkFx("#e9e5da"); labLog("Lime added: no acid left, it settles on the bottom"); }
+  }
+  if (a === "soda") { lab.ph = Math.min(13.4, p + 1.3); sinkFx("#ffffff"); labLog("Caustic soda added"); }
+  if (a === "reset") { lab.ph = 6.4; $("labLog").innerHTML = ""; labLog("Reset to dry season"); }
+  labRender();
+}));
+labRender(); labLog("Dry season start");
+
+// ================= Kitchen bench =================
+document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.k, stain = $("stain"), red = stain.getAttribute("fill") === "#a8432a";
+  const fx = col => { $("kfx").innerHTML = [0,1,2,3,4].map(i=>`<circle cx="${160+i*14}" cy="40" r="5" fill="${col}"><animate attributeName="cy" from="40" to="110" dur=".7s" begin="${i*.08}s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur=".9s" begin="${i*.08}s" fill="freeze"/></circle>`).join(""); };
+  if (k === "soap") { stain.setAttribute("fill", "#a8432a"); fx("#dfe9f5"); $("kMsg").textContent = "Soap: the stain turned red-brown."; $("kText").textContent = "After soap"; }
+  if (k === "lemon") { stain.setAttribute("fill", "#f2c12e"); fx("#f5ec9a"); $("kMsg").textContent = red ? "Lemon juice: the stain turned yellow again." : "Lemon juice: the stain stays yellow."; $("kText").textContent = "After lemon juice"; }
+  if (k === "water") { fx("#bfe0f0"); $("kMsg").textContent = "Tap water: no colour change."; $("kText").textContent = "After tap water"; }
+}));
+
+// ================= Teacher dashboard =================
+let T = { key:"", rows:[], timer:null };
+$("teacherBtn").addEventListener("click", () => { if (document.body.classList.contains("teacher")) go(state.tab || "p-start"); else go("p-teacher"); });
+document.querySelector("[data-back]").addEventListener("click", () => go(state.tab || "p-start"));
+async function tFetch(){
+  const r = await fetch(`${SCRIPT_URL}?action=list&key=${encodeURIComponent(T.key)}&t=${Date.now()}`);
+  const d = await r.json(); if (!d.ok) throw new Error(d.error || "Error"); return d.rows;
+}
+$("tGo").addEventListener("click", tLogin);
+$("tPass").addEventListener("keydown", e => { if (e.key === "Enter") tLogin(); });
+async function tLogin(){
+  const tMsg = $("tMsg");
+  if (!SCRIPT_URL) { show(tMsg, "The Google Sheet link is not set up yet. Paste your web app URL into SCRIPT_URL in this file first (see the notes at the top of the file).", "warn"); return; }
+  T.key = $("tPass").value; show(tMsg, "Checking…", "ok");
+  try { T.rows = await tFetch(); tMsg.className = "msg"; $("tLogin").hidden = true; $("tDash").hidden = false; tRender(); tAuto(); }
+  catch (e) { show(tMsg, e.message === "Wrong password" ? "Wrong password." : "Could not reach your Google Sheet. Check the SCRIPT_URL and that the web app is deployed for \"Anyone\".", "warn"); }
+}
+async function tRefresh(){ try { T.rows = await tFetch(); tRender(); } catch (e) { $("tUpdated").textContent = "Refresh failed: " + e.message; } }
+function tAuto(){ clearInterval(T.timer); if ($("tAuto").checked) T.timer = setInterval(tRefresh, 30000); }
+$("tAuto").addEventListener("change", tAuto);
+$("tRefresh").addEventListener("click", tRefresh);
+$("tFind").addEventListener("input", tRender); $("tFilter").addEventListener("change", tRender);
+$("tOut").addEventListener("click", () => { T = { key:"", rows:[], timer:(clearInterval(T.timer), null) }; $("tPass").value = ""; $("tDash").hidden = true; $("tLogin").hidden = false; });
+const ago = iso => { if (!iso) return ""; const s = Math.round((Date.now() - new Date(iso)) / 1000); if (isNaN(s)) return iso; return s < 60 ? "just now" : s < 3600 ? Math.round(s/60) + " min ago" : new Date(iso).toLocaleString(); };
+const escH = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function tRender(){
+  const f = $("tFind").value.trim().toLowerCase(), st = $("tFilter").value;
+  const rows = T.rows.filter(r => (!st || r.Status === st) && (!f || [r.Name, r.Class, r["Roll no."]].join(" ").toLowerCase().includes(f)))
+    .sort((a, b) => String(a.Class).localeCompare(String(b.Class)) || String(a["Roll no."]).localeCompare(String(b["Roll no."]), undefined, {numeric:true}));
+  $("sTotal").textContent = T.rows.length;
+  $("sProg").textContent = T.rows.filter(r => r.Status !== "Submitted").length;
+  $("sSub").textContent = T.rows.filter(r => r.Status === "Submitted").length;
+  $("tBody").innerHTML = rows.length ? rows.map(r => {
+    const idx = T.rows.indexOf(r), n = Number(r.Answered) || 0;
+    return `<tr><td><b>${escH(r.Name)}</b></td><td>${escH(r.Class)}</td><td>${escH(r["Roll no."])}</td>
+      <td><span class="pill ${r.Status === "Submitted" ? "sub" : "prog"}">${escH(r.Status)}</span></td>
+      <td>${n}/${QIDS.length}<span class="mini"><i style="width:${100*n/QIDS.length}%"></i></span></td>
+      <td>${escH(ago(r["Last saved"]))}</td>
+      <td style="white-space:nowrap"><button class="btn secondary small" data-view="${idx}">View</button> <button class="btn secondary small" data-pdf="${idx}">PDF</button></td></tr>`;
+  }).join("") : `<tr><td colspan="7" class="note">No responses yet. Students appear here once they type their name, roll number and first answer.</td></tr>`;
+  $("tUpdated").textContent = "Updated " + new Date().toLocaleTimeString();
+}
+const recOf = r => ({ name: r.Name, cls: r.Class, roll: r["Roll no."], status: r.Status + (r["Submitted at"] ? " " + new Date(r["Submitted at"]).toLocaleString() : ""), answers: r.answers || {} });
+$("tBody").addEventListener("click", e => {
+  const v = e.target.closest("[data-view]"), p = e.target.closest("[data-pdf]");
+  if (v) openStudent(T.rows[+v.dataset.view]);
+  if (p) makePDF(recOf(T.rows[+p.dataset.pdf]));
+});
+function openStudent(r){
+  let h = `<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${escH(r.Name)}</h2><p class="sub" style="margin:2px 0 0">Class ${escH(r.Class)} · Roll ${escH(r["Roll no."])} · ${escH(r.Status)} · ${Number(r.Answered)||0}/${QIDS.length} answered · ${escH(r["Minutes taken"])} min</p></div>
+    <div class="row"><button class="btn secondary small" id="mPdf">PDF</button><button class="btn primary small" data-mclose>Close</button></div></div>`;
+  SECTIONS.forEach(s => { h += `<h3 style="margin-top:18px;color:var(--accent-2)">${s.title}</h3>`;
+    s.qs.forEach(x => { if (x.head) return; const a = (r.answers || {})[x.q];
+      h += `<p style="margin:8px 0 2px"><b>${x.q}</b> ${x.t} <span class="marks">${x.m}</span></p><div class="ans ${a ? "" : "empty"}">${a ? escH(a) : "No answer yet"}</div>`; }); });
+  $("modalBox").innerHTML = h; $("modal").classList.add("on");
+  $("mPdf").onclick = () => makePDF(recOf(r));
+}
+function closeModal(){ $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-mclose]")) closeModal(); });
+$("tBlank").addEventListener("click", () => makePDF({ blank:true, answers:{} }));
+$("tCsv").addEventListener("click", () => {
+  const head = ["Name","Class","Roll no.","Status","Answered","Last saved","Minutes taken"].concat(QIDS.map(q => "Q" + q));
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [head.map(q).join(",")].concat(T.rows.map(r => head.map(h => q(h.startsWith("Q") && !h.startsWith("Q ") && QIDS.includes(h.slice(1)) ? (r.answers || {})[h.slice(1)] : r[h])).join(",")));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], {type:"text/csv"})); a.download = "Patel_Farm_responses.csv"; document.body.appendChild(a); a.click(); a.remove();
+});
+
+go(state.tab && document.getElementById(state.tab) && state.tab !== "p-teacher" ? state.tab : "p-start");
+</script>
+</body>
+</html>
